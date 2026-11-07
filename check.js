@@ -5,7 +5,7 @@
 // Source of truth: brewery-watch/external/ (copy check.js + uptime.yml to that repo to deploy).
 //
 // Checks (from the internet, like a player):
-//   site   - sudsmaker.com loads and its live game data is fresh
+//   site   - the Brewery website (thebrewery.sudsmaker.com) loads and its live game data is fresh
 //   games  - not EVERY game server shows offline (that means the game hosts are down)
 //   watch  - brewery-watch (the in-house monitor) is still running: /status/healthz says "ok"
 // State (what's currently down) lives in state.json, carried between runs by actions/cache.
@@ -13,7 +13,8 @@
 const fs = require('fs');
 const { execSync } = require('child_process');
 
-const SITE        = 'https://sudsmaker.com';
+const SITE        = 'https://thebrewery.sudsmaker.com';  // the Brewery website (moved here 2026-11-07)
+const STATUS      = 'https://sudsmaker.com';             // brewery-watch's /status/ stays on the main name
 const MAX_STALE_M = 20;      // /api/live must have refreshed within this many minutes
 const TIMEOUT_MS  = 15000;
 const RETRY_MS    = 30000;   // re-check once before calling anything down (ignores blips)
@@ -79,7 +80,7 @@ async function checkWatch(site) {
   if (!site.up) return { unknown: 'site is down' };
   const probe = async () => {
     try {
-      const r = await get(`${SITE}/status/healthz`);
+      const r = await get(`${STATUS}/status/healthz`);
       return r.status === 200 ? { up: true } : { down: `health check says "${(await r.text()).trim()}" (HTTP ${r.status})` };
     } catch (err) { return { down: `health check unreachable (${why(err)})` }; }
   };
@@ -101,9 +102,9 @@ async function dm(text) {
 }
 
 const TARGETS = {
-  site:  { down: r => `🔴 **sudsmaker.com is down** (seen from outside): ${r}. If the game servers look down too, suspect a power or internet outage at the house.`,
-           up: d => `✅ sudsmaker.com is back (down about ${d}).` },
-  games: { down: r => `🔴 **Every game server looks offline** (seen from outside): ${r}. sudsmaker.com itself is up, so check fermenter/taproom.`,
+  site:  { down: r => `🔴 **The Brewery website (thebrewery.sudsmaker.com) is down** (seen from outside): ${r}. If the game servers look down too, suspect a power or internet outage at the house.`,
+           up: d => `✅ The Brewery website is back (down about ${d}).` },
+  games: { down: r => `🔴 **Every game server looks offline** (seen from outside): ${r}. The website itself is up, so check fermenter/taproom.`,
            up: d => `✅ Game servers are back (down about ${d}).` },
   watch: { down: r => `🔴 **Brewery Watch has stopped** (${r}). You won't get in-house alerts until it's running again (pm2 brewery-watch on SudsmakerWebsite).`,
            up: d => `✅ Brewery Watch is running again (stopped about ${d}).` },
